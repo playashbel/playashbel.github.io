@@ -1,21 +1,31 @@
 "use strict";
 
+const fields = new URLSearchParams(location.search);
+const channels = new Set(["instagram", "discord", "reddit", "youtube", "x", "bluesky", "steam", "press", "direct", "other"]);
+const entryChannels = {"/ig/": "instagram", "/x/": "x", "/yt/": "youtube", "/links/": "instagram"};
+const rawSource = fields.get("utm_source")?.trim().toLowerCase();
+const channel = entryChannels[location.pathname] || (rawSource ? (channels.has(rawSource) ? rawSource : "other") : "direct");
+if (channel !== "direct") {
+  for (const link of document.querySelectorAll("a[data-carry]")) {
+    const destination = new URL(link.href);
+    if (destination.origin === location.origin && !link.getAttribute("href").startsWith("#") && !destination.searchParams.has("utm_source")) {
+      destination.searchParams.set("utm_source", channel);
+      link.href = destination.href;
+    }
+  }
+}
+
 const form = document.querySelector("form[data-action]");
 if (form) {
-  const fields = new URLSearchParams(location.search);
   if (form.dataset.action === "register") {
-    const sources = new Set(["instagram", "discord", "reddit", "youtube", "x", "bluesky", "steam", "press", "direct"]);
-    const requested = fields.get("utm_source")?.trim().toLowerCase();
-    if (requested && form.elements.source.value === "direct") {
-      form.elements.source.value = sources.has(requested) ? requested : "other";
-    }
+    if (form.elements.source.value === "direct") form.elements.source.value = channel;
   } else {
     const key = fields.get("key") || "";
     if (/^[a-f0-9]{64}$/.test(key)) {
       form.elements.key.value = key;
     } else {
       form.hidden = true;
-      document.querySelector("[role='status']").textContent = "Open the complete unsubscribe link supplied in your ASHBEL email.";
+      document.querySelector("[role='status']").textContent = "Open the unsubscribe link at the bottom of your ASHBEL email.";
     }
   }
 
@@ -25,7 +35,7 @@ if (form) {
     if (button.disabled) return;
     button.disabled = true;
     const status = document.querySelector("[role='status']");
-    status.textContent = "Sending…";
+    status.textContent = form.dataset.action === "register" ? "Adding your email…" : "Removing your email…";
     try {
       const response = await fetch(form.action, {
         method: "POST",
@@ -36,7 +46,7 @@ if (form) {
         signal: AbortSignal.timeout(20000)
       });
       if (response.status === 422) {
-        status.textContent = "Check your email address and the consent box, then try again.";
+        status.textContent = "Enter your email and tick the box to join the list.";
         return;
       }
       if (!response.ok || (await response.json()).ok !== true) throw new Error("Unconfirmed");
