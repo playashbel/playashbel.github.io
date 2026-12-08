@@ -4,7 +4,7 @@ const form = document.querySelector("form[data-action]");
 if (form) {
   const fields = new URLSearchParams(location.search);
   if (form.dataset.action === "register") {
-    const sources = new Set(["instagram", "discord", "reddit", "youtube", "steam", "press", "direct"]);
+    const sources = new Set(["instagram", "discord", "reddit", "youtube", "x", "bluesky", "steam", "press", "direct"]);
     const requested = fields.get("utm_source")?.trim().toLowerCase();
     if (requested && form.elements.source.value === "direct") {
       form.elements.source.value = sources.has(requested) ? requested : "other";
